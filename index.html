@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf9f5">
+<title>Okamoto's English Wordbook</title>
+<style>
+  :root{
+    --bg:#faf9f5; --surface:#ffffff; --text:#1f1e1d; --muted:#78766f; --faint:#a7a49b;
+    --border:#e9e6dd; --border2:#ddd9cd; --accent:#c15f3c; --accent-soft:#f1e7e0;
+    --again:#b4543f; --hard:#9c7b3f; --good:#3f7488; --easy:#4a805e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#262624; --surface:#2f2e2c; --text:#f2f0ea; --muted:#a5a39b; --faint:#77756e;
+      --border:#3b3a37; --border2:#454340; --accent:#d97757; --accent-soft:#3a322d;
+      --again:#d98072; --hard:#cda866; --good:#84b3c6; --easy:#82c096;
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{overscroll-behavior:none}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; padding:22px 18px 60px; line-height:1.5; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:600px; margin:0 auto}
+  header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px}
+  h1{font-size:16px; font-weight:600; margin:0; letter-spacing:.01em}
+  .top-right{display:flex; gap:4px}
+  .iconbtn{background:transparent; border:none; color:var(--muted); width:34px; height:34px; border-radius:9px; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:.15s}
+  .iconbtn:hover{background:var(--accent-soft); color:var(--text)}
+  .seg{display:inline-flex; background:var(--surface); border:1px solid var(--border2); border-radius:11px; padding:3px; gap:3px; margin-bottom:16px; flex-wrap:wrap}
+  .seg button{border:none; background:transparent; color:var(--muted); padding:7px 13px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; transition:.15s}
+  .seg button.on{background:var(--accent); color:#fff}
+  .stats{font-size:13px; color:var(--muted); margin-bottom:20px}
+  .stats b{color:var(--text); font-weight:600}
+  .dot{display:inline-block; width:6px; height:6px; border-radius:50%; margin:0 8px; background:var(--border2); vertical-align:middle}
+  .banner{background:var(--accent-soft); color:var(--accent); border-radius:10px; padding:9px 13px; font-size:13px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center}
+  .banner button{background:transparent; border:none; color:var(--accent); font-size:16px; cursor:pointer; opacity:.7}
+  .card{position:relative; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:42px 26px 30px; min-height:280px; display:flex; flex-direction:column; justify-content:center; cursor:pointer; user-select:none}
+  .meta-top{position:absolute; top:14px; left:20px; right:14px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--faint)}
+  .meta-top > span{display:inline-flex; align-items:center; gap:8px}
+  .meta-top .cardtrash{display:inline-flex; align-items:center; justify-content:center; background:transparent; border:none; color:var(--faint); cursor:pointer; padding:2px; line-height:0}
+  .meta-top .cardtrash svg{display:block}
+  .meta-top .cardtrash:hover{color:var(--again)}
+  .word{font-size:36px; font-weight:600; text-align:center; word-break:break-word; margin-bottom:6px; line-height:1.15; letter-spacing:-.01em}
+  .prompt-jp{font-size:24px; font-weight:600; text-align:center; line-height:1.45; margin-bottom:8px}
+  .pos-hint{font-size:13px; color:var(--faint); text-align:center; margin-bottom:6px}
+  .ipa{font-size:16px; color:var(--muted); text-align:center; margin-bottom:18px}
+  .speak{display:inline-flex; align-items:center; gap:6px; margin:0 auto; background:transparent; border:1px solid var(--border2); color:var(--muted); border-radius:999px; padding:7px 16px; font-size:13px; cursor:pointer; transition:.15s}
+  .speak:hover{border-color:var(--accent); color:var(--accent)}
+  .answer{border-top:1px solid var(--border); margin-top:22px; padding-top:18px; text-align:center}
+  .answer .word{font-size:30px; margin-bottom:8px}
+  .ex-en{font-size:20px; font-weight:600; line-height:1.4; margin-bottom:10px}
+  .exlist{margin-top:14px; text-align:left; border-top:1px dashed var(--border); padding-top:12px}
+  .exlist .exrow{margin-bottom:10px}
+  .exlist .en{font-size:14px; color:var(--text)}
+  .exlist .ja{font-size:12.5px; color:var(--muted)}
+  .source{font-size:11.5px; color:var(--faint); margin-top:12px}
+  #controls{margin-top:14px}
+  .flip{width:100%; padding:15px; font-size:15px; font-weight:600; cursor:pointer; background:var(--accent); color:#fff; border:none; border-radius:12px; transition:.15s}
+  .flip:hover{filter:brightness(1.05)}
+  .grades{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .grades button{padding:13px 4px 11px; display:flex; flex-direction:column; align-items:center; gap:4px; background:var(--surface); border:1px solid var(--border2); border-radius:12px; cursor:pointer; font-size:14px; font-weight:600; color:var(--text); transition:.15s}
+  .grades button:hover{border-color:var(--g)}
+  .grades button .lab{color:var(--g)}
+  .grades button .ivl{font-size:11px; font-weight:500; color:var(--faint)}
+  .done-box{text-align:center; padding:30px 10px}
+  .done-box h2{font-size:20px; margin:0 0 8px; font-weight:600}
+  .done-box p{color:var(--muted); margin:6px 0 22px; font-size:14px}
+  .done-box button{padding:11px 18px; margin:4px; border-radius:10px; cursor:pointer; font-size:14px; border:1px solid var(--border2); background:var(--surface); color:var(--text)}
+  .done-box .primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600}
+  footer{text-align:center; color:var(--faint); font-size:11.5px; margin-top:26px; line-height:1.7}
+  .sync-dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--faint); margin-right:5px; vertical-align:middle}
+  .sync-dot.ok{background:var(--easy)} .sync-dot.err{background:var(--again)}
+  .snackbar{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:12px 16px; border-radius:11px; font-size:13px; display:none; align-items:center; gap:16px; box-shadow:0 10px 30px rgba(0,0,0,.28); z-index:60; max-width:92%}
+  .snackbar.show{display:flex}
+  .snackbar button{background:transparent; border:none; color:#ffb59b; font-weight:700; cursor:pointer; font-size:13px; white-space:nowrap}
+  .overlay{position:fixed; inset:0; background:rgba(20,19,17,.45); display:none; align-items:center; justify-content:center; padding:16px; z-index:50; backdrop-filter:blur(2px)}
+  .overlay.show{display:flex}
+  .modal{background:var(--bg); border:1px solid var(--border); border-radius:16px; padding:20px; max-width:520px; width:100%; max-height:86vh; display:flex; flex-direction:column}
+  .modal h2{margin:0 0 4px; font-size:16px; font-weight:600}
+  .modal p{color:var(--muted); font-size:13px; margin:4px 0 14px}
+  .field{margin-bottom:12px}
+  .field label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:5px}
+  input, select, .search-in{width:100%; background:var(--surface); border:1px solid var(--border2); color:var(--text); border-radius:9px; padding:9px 12px; outline:none; font:inherit}
+  input:focus,.search-in:focus{border-color:var(--accent)}
+  .modal-actions{display:flex; gap:8px; margin-top:4px}
+  .modal-actions button{flex:1; padding:11px; border-radius:9px; cursor:pointer; border:1px solid var(--border2); background:var(--surface); color:var(--text); font:inherit}
+  .modal-actions .primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600}
+  .msg{font-size:12px; margin-top:8px; min-height:15px} .msg.ok{color:var(--easy)} .msg.err{color:var(--again)}
+  .list-tools{display:flex; gap:8px; margin-bottom:8px}
+  .list-tools select{width:auto}
+  .list-scroll{overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1}
+  .row{display:flex; align-items:center; gap:10px; padding:11px 4px; border-bottom:1px solid var(--border)}
+  .row .w{font-weight:600; font-size:15px} .row .m{color:var(--muted); font-size:12.5px}
+  .row .meta{margin-left:auto; text-align:right; font-size:11px; color:var(--faint); white-space:nowrap}
+  .tag{display:inline-block; font-size:10px; padding:1px 7px; border-radius:999px; border:1px solid var(--border2); color:var(--faint); margin-left:6px}
+  .tag.done{color:var(--easy); border-color:var(--easy)} .tag.learning{color:var(--hard); border-color:var(--hard)} .tag.new{color:var(--good); border-color:var(--good)}
+  .rbtn{font-size:11px; padding:3px 8px; margin-top:4px; margin-left:6px; color:var(--muted); background:transparent; border:1px solid var(--border2); border-radius:7px; cursor:pointer}
+  .rbtn.del:hover{color:var(--again); border-color:var(--again)}
+  .link-row{display:flex; gap:8px; margin-top:6px} .link-row input{font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Okamoto's English Wordbook</h1>
+    <div class="top-right">
+      <button class="iconbtn" id="listBtn" title="単語一覧">☰</button>
+      <button class="iconbtn" id="settingsBtn" title="設定・同期">⚙</button>
+    </div>
+  </header>
+
+  <div class="seg" id="seg">
+    <button data-mode="ej">英 → 日</button>
+    <button data-mode="je">日 → 英</button>
+    <button data-mode="ex">例文（日→英）</button>
+  </div>
+
+  <div id="notice"></div>
+  <div class="stats" id="stats"></div>
+  <div id="stage"></div>
+  <div id="controls"></div>
+
+  <footer>
+    <span id="syncStatus"><span class="sync-dot"></span>同期</span> ・ 忘却曲線で自動出題（Anki式 SM-2）<br>
+    3モードは進捗を別々に記録。単語はFirebaseから読み込み、端末間で同期。
+  </footer>
+</div>
+
+<div class="snackbar" id="snackbar"><span id="snackText"></span><button id="snackUndo">元に戻す</button></div>
+
+<div class="overlay" id="listOverlay">
+  <div class="modal">
+    <h2>単語一覧 <span id="listMode" style="color:var(--faint);font-weight:400;font-size:13px"></span></h2>
+    <div class="list-tools">
+      <input class="search-in" id="listSearch" placeholder="検索（単語・意味）">
+      <select id="listFilter">
+        <option value="all">すべて</option>
+        <option value="done">学習済み</option>
+        <option value="learning">学習中</option>
+        <option value="new">未学習</option>
+        <option value="trash">ゴミ箱</option>
+      </select>
+    </div>
+    <div class="list-scroll" id="listBody"></div>
+    <div class="modal-actions" style="margin-top:12px"><button id="closeList">閉じる</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>設定 ・ 同期</h2>
+    <p>同期設定はアプリに内蔵済みで、通常は自動同期されます。別コードに変えるときだけ編集してください。</p>
+    <div class="field"><label>Firebase Realtime Database URL</label>
+      <input id="dbInput" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="field"><label>同期コード</label>
+      <input id="codeInput" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="modal-actions">
+      <button class="primary" id="saveSync">保存して同期</button>
+      <button id="pullNow">今すぐ取得</button>
+    </div>
+    <div class="msg" id="syncMsg"></div>
+    <div class="field" style="margin-top:14px"><label>他端末用リンク（開くだけで同設定）</label>
+      <div class="link-row"><input id="shareLink" readonly><button class="rbtn" id="copyLink" style="margin-top:0">コピー</button></div>
+    </div>
+    <div class="modal-actions" style="margin-top:12px"><button id="closeModal">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+/* ================= 定数・状態 ================= */
+const SKEY="vocab_srs_v4", NKEY="vocab_newday_v3", SEEN="vocab_seen_v2", MODEKEY="vocab_mode2", WCACHE="vocab_words_cache_v1", CFG="vocab_sync_cfg_v1";
+const DEFAULT_DB="https://eigo-vocab-app-default-rtdb.firebaseio.com", DEFAULT_CODE="riku-eigo-x7q2p";
+const MIN=60000, DAY=86400000;
+const LEARN=[1,10], RELEARN=[10], GRAD_IVL=1, EASY_IVL=4;
+const START_EASE=2.5, MIN_EASE=1.3, HARD_MULT=1.2, EASY_BONUS=1.3, LAPSE_MULT=0.0;
+const DAILY_NEW=20, SESSION_MIN=20;
+const MODES={ej:"英 → 日", je:"日 → 英", ex:"例文（日→英）"};
+
+let cfg = JSON.parse(localStorage.getItem(CFG) || "{}");
+if(!cfg.db) cfg.db=DEFAULT_DB; if(!cfg.code) cfg.code=DEFAULT_CODE;
+
+const $=id=>document.getElementById(id);
+const stage=$("stage");
+const now=()=>Date.now();
+const slug=w=>w.replace(/[^a-z0-9]+/gi,"_").toLowerCase();
+
+let WORDS=[];                // 単語オブジェクト配列
+let mode = localStorage.getItem(MODEKEY)||"ej"; if(!MODES[mode]) mode="ej";
+let curId=null, lastId=null, aheadMode=false, flipped=false, pushTimer=null, snackTimer=null, lastDeleted=null;
+const LEARN_AHEAD=20*MIN;    // 予定より最大20分早く学習・再学習カードを出す(Anki式)
+const TRASH_SVG='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v5M14 11v5"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>';
+
+/* ---- SRS状態の正規化 ---- */
+function normOne(s){ if(!s||typeof s!=="object") return null; if(s.st) return s;
+  const ivl=s.interval!=null?s.interval:(s.ivl!=null?s.ivl:1);
+  return {st:"rev",step:0,ivl:Math.max(1,Math.round(ivl))||1,ease:s.ease||START_EASE,due:s.due||now(),reps:s.reps!=null?s.reps:1,lapses:0,last:s.last||now()}; }
+function normalizeMap(m){ m=m||{}; Object.keys(m).forEach(k=>{ if(m[k]&&!m[k].st) m[k]=normOne(m[k]); }); return m; }
+/* 旧 "word|意味" キー → "word" キーへ */
+function rekeyWord(m){ const out={}; Object.keys(m||{}).forEach(k=>{ const nk=k.split("|")[0]; const v=normOne(m[k]); if(!v)return; if(!out[nk]||(v.last||0)>(out[nk].last||0)) out[nk]=v; }); return out; }
+
+/* ---- data = {ej,je,ex,trash} ---- */
+let data;
+try{ data=JSON.parse(localStorage.getItem(SKEY)||"null"); }catch(e){ data=null; }
+if(!data){
+  let v3=null; try{ v3=JSON.parse(localStorage.getItem("vocab_srs_v3")||"null"); }catch(e){}
+  if(v3&&(v3.ej||v3.je)){ data={ej:rekeyWord(v3.ej), je:rekeyWord(v3.je), ex:{}, trash:{}}; }
+  else{ let flat=null; try{ flat=JSON.parse(localStorage.getItem("vocab_srs_v2")||"null")||JSON.parse(localStorage.getItem("vocab_srs_v1")||"null"); }catch(e){}
+    data={ej:rekeyWord(flat||{}), je:{}, ex:{}, trash:{}}; }
+}
+["ej","je","ex","trash"].forEach(k=>{ if(!data[k]) data[k]={}; });
+let cur = data[mode];
+function saveSrs(){ localStorage.setItem(SKEY, JSON.stringify(data)); }
+function saveCfg(){ localStorage.setItem(CFG, JSON.stringify(cfg)); }
+saveSrs();
+
+/* URL設定取り込み */
+(function(){ const p=new URLSearchParams(location.search); const db=p.get("db"),code=p.get("code");
+  if(db||code){ if(db)cfg.db=decodeURIComponent(db); if(code)cfg.code=decodeURIComponent(code); saveCfg(); history.replaceState({},"",location.pathname); } })();
+
+/* 今日の新規（モード別） */
+function today(){ const d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function newRec(){ let s; try{s=JSON.parse(localStorage.getItem(NKEY)||"{}")}catch(e){s={}} if(s.day!==today()){s={day:today(),ej:0,je:0,ex:0};localStorage.setItem(NKEY,JSON.stringify(s));} return s; }
+function bumpNew(){ const s=newRec(); s[mode]=(s[mode]||0)+1; localStorage.setItem(NKEY,JSON.stringify(s)); }
+function newRemaining(){ return Math.max(0, DAILY_NEW-(newRec()[mode]||0)); }
+
+/* ================= 単語ロード（Firebase → 種まき → キャッシュ） ================= */
+function wordsUrl(){ return cfg.db? cfg.db.replace(/\/+$/,"")+"/words.json" : null; }
+function asArray(d){ if(Array.isArray(d)) return d.filter(x=>x&&x.word); if(d&&typeof d==="object"){ return Object.values(d).filter(x=>x&&x.word); } return []; }
+async function loadWords(){
+  const url=wordsUrl(); let got=null;
+  if(url){ try{ const r=await fetch(url,{cache:"no-store"}); if(r.ok){ const arr=asArray(await r.json()); if(arr.length) got=arr; } }catch(e){} }
+  if(!got){ // 種データを取得してFirebaseへ投入
+    try{ const r=await fetch("./words.json",{cache:"no-store"}); if(r.ok){ const arr=asArray(await r.json()); if(arr.length){ got=arr;
+      if(url){ const obj={}; arr.forEach(w=>obj[slug(w.word)]=w); try{ await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)}); }catch(e){} } } } }catch(e){}
+  }
+  if(!got){ try{ got=asArray(JSON.parse(localStorage.getItem(WCACHE)||"null")); }catch(e){} }
+  WORDS = got||[];
+  if(WORDS.length) localStorage.setItem(WCACHE, JSON.stringify(WORDS));
+}
+
+/* 新着検出 */
+function checkAdded(){ let seen=null; try{seen=JSON.parse(localStorage.getItem(SEEN)||"null")}catch(e){}
+  const keys=WORDS.map(w=>w.word); let n=0; if(seen&&Array.isArray(seen)) n=keys.filter(k=>!seen.includes(k)).length;
+  localStorage.setItem(SEEN, JSON.stringify(keys)); return n; }
+let addedCount=0;
+
+/* ================= ゴミ箱 ================= */
+function isTrashed(word){ const t=data.trash[word]; return !!(t&&t.del); }
+function setTrash(word, del){ data.trash[word]={del:del, last:now()}; saveSrs(); schedulePush(); }
+function activeWords(){ return WORDS.filter(w=>!isTrashed(w.word)); }
+
+/* ================= ユニット（モード別の出題単位） ================= */
+function unitById(id){
+  if(mode==="ex"){ const i=id.lastIndexOf("#"); const w=id.slice(0,i), idx=+id.slice(i+1);
+    const wd=WORDS.find(x=>x.word===w); if(!wd)return null; const e=(wd.ex||[])[idx]; if(!e)return null;
+    return {id, word:wd.word, gloss:wd.gloss, ipa:wd.ipa, en:e.en, ja:e.ja, source:wd.source}; }
+  const wd=WORDS.find(x=>x.word===id); if(!wd)return null; return Object.assign({id}, wd);
+}
+function allUnits(){
+  if(mode==="ex"){ const out=[]; activeWords().forEach(w=>{ (w.ex||[]).forEach((e,i)=>{ out.push(w.word+"#"+i); }); }); return out; }
+  return activeWords().map(w=>w.word);
+}
+function wordOfUnit(id){ return mode==="ex"? id.slice(0,id.lastIndexOf("#")) : id; }
+
+/* ================= SM-2 ================= */
+function blank(){ return {st:"new",step:0,ivl:0,ease:START_EASE,due:0,reps:0,lapses:0,last:0}; }
+function graduate(s,ivl){ s.st="rev"; s.ivl=ivl; s.reps=(s.reps||0)+1; s.due=now()+ivl*DAY; }
+function grade(id,q){
+  const wasNew=!cur[id];
+  let s = cur[id] ? Object.assign({},cur[id]) : blank(); const st=s.st||"new";
+  if(st==="new"||st==="lrn"){
+    if(q===0){ s.st="lrn"; s.step=0; s.due=now()+LEARN[0]*MIN; }
+    else if(q===1){ s.st="lrn"; s.due=now()+LEARN[Math.min(s.step||0,LEARN.length-1)]*MIN; }
+    else if(q===2){ s.step=(s.step||0)+1; if(s.step>=LEARN.length) graduate(s,GRAD_IVL); else { s.st="lrn"; s.due=now()+LEARN[s.step]*MIN; } }
+    else { graduate(s,EASY_IVL); }
+  } else if(st==="rev"){
+    if(q===0){ s.lapses=(s.lapses||0)+1; s.ease=Math.max(MIN_EASE,s.ease-0.2); s.ivl=Math.max(1,Math.round(s.ivl*LAPSE_MULT)); s.st="rel"; s.step=0; s.due=now()+RELEARN[0]*MIN; }
+    else{ let ivl;
+      if(q===1){ s.ease=Math.max(MIN_EASE,s.ease-0.15); ivl=Math.max(s.ivl+1,Math.round(s.ivl*HARD_MULT)); }
+      else if(q===2){ ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease)); }
+      else { ivl=Math.max(s.ivl+1,Math.round(s.ivl*s.ease*EASY_BONUS)); s.ease=s.ease+0.15; }
+      s.ivl=ivl; s.reps=(s.reps||0)+1; s.st="rev"; s.due=now()+ivl*DAY; }
+  } else {
+    if(q===0){ s.st="rel"; s.step=0; s.due=now()+RELEARN[0]*MIN; }
+    else if(q===1){ s.due=now()+RELEARN[Math.min(s.step||0,RELEARN.length-1)]*MIN; }
+    else if(q===2){ s.step=(s.step||0)+1; if(s.step>=RELEARN.length){ s.st="rev"; s.reps=(s.reps||0)+1; s.due=now()+Math.max(1,s.ivl)*DAY; } else s.due=now()+RELEARN[s.step]*MIN; }
+    else { s.st="rev"; s.ivl=Math.max(1,s.ivl); s.due=now()+s.ivl*DAY; }
+  }
+  s.last=now(); cur[id]=s; saveSrs(); schedulePush();
+  if(wasNew && q!==0) bumpNew();
+  lastId=id; advance();
+}
+function preview(id,q){
+  const s=cur[id]||blank(); const st=s.st||"new"; const dstr=n=>Math.max(1,Math.round(n))+"日";
+  if(st==="new"||st==="lrn"){
+    if(q===0) return LEARN[0]+"分";
+    if(q===1) return LEARN[Math.min(s.step||0,LEARN.length-1)]+"分";
+    if(q===2){ const ns=(s.step||0)+1; return ns>=LEARN.length?dstr(GRAD_IVL):LEARN[ns]+"分"; }
+    return dstr(EASY_IVL);
+  }
+  if(st==="rev"){
+    if(q===0) return RELEARN[0]+"分";
+    if(q===1) return dstr(Math.max(s.ivl+1,Math.round(s.ivl*HARD_MULT)));
+    if(q===2) return dstr(Math.max(s.ivl+1,Math.round(s.ivl*s.ease)));
+    return dstr(Math.max(s.ivl+1,Math.round(s.ivl*s.ease*EASY_BONUS)));
+  }
+  if(q===0) return RELEARN[0]+"分";
+  if(q===1) return RELEARN[Math.min(s.step||0,RELEARN.length-1)]+"分";
+  if(q===2){ const ns=(s.step||0)+1; return ns>=RELEARN.length?dstr(Math.max(1,s.ivl)):RELEARN[ns]+"分"; }
+  return dstr(Math.max(1,s.ivl));
+}
+
+/* ================= キュー・集計 ================= */
+function statusOfId(id){ const s=cur[id]; if(!s) return "new"; return s.st==="rev"?"done":"learning"; }
+function counts(){ const ids=allUnits(); let due=0,done=0,nw=0; ids.forEach(id=>{ const s=cur[id]; if(!s){nw++;return;} if(s.st==="rev")done++; if(s.due<=now())due++; }); return {due,done,nw,total:ids.length}; }
+/* 次に出すカードを「その時点のdue時刻」で選ぶ（Anki式・固定キューなし）
+   1. 期限切れ(due<=now)のカードのうち最も早いもの
+   2. （通常時）その日の新規枠内で新規カード
+   3. learn-ahead: 学習/再学習中カードを最大20分だけ前倒しで
+   aheadMode(前倒し復習)では窓を3日に広げ、復習カードも早出しする */
+function avoidRepeat(sorted){ return (sorted.length>1 && sorted[0]===lastId)? sorted[1] : sorted[0]; }
+function nextId(){
+  const active=allUnits();
+  const sched=active.filter(id=>cur[id]);
+  const dueNow=sched.filter(id=>cur[id].due<=now()).sort((a,b)=>cur[a].due-cur[b].due);
+  if(dueNow.length) return avoidRepeat(dueNow);
+  if(!aheadMode && newRemaining()>0){ const nw=active.find(id=>!cur[id]); if(nw) return nw; }
+  const win=aheadMode?3*DAY:LEARN_AHEAD;
+  const soon=sched.filter(id=>{ const s=cur[id]; if(s.due>now()+win) return false; return aheadMode? true : (s.st==="lrn"||s.st==="rel"); }).sort((a,b)=>cur[a].due-cur[b].due);
+  if(soon.length) return avoidRepeat(soon);
+  if(aheadMode && newRemaining()>0){ const nw=active.find(id=>!cur[id]); if(nw) return nw; }
+  return null;
+}
+function advance(){ curId=nextId(); flipped=false; paint(); }
+function buildQueue(){ aheadMode=false; advance(); }
+function studyAhead(){ aheadMode=true; advance(); }
+
+/* ================= 伏字 ================= */
+function mask(text, answer){ if(!text||!answer) return text||"";
+  let out=text; const toks=[answer, answer.split(" ")[0]].filter(Boolean);
+  toks.forEach(t=>{ const re=new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"); out=out.replace(re,"○○"); });
+  return out; }
+
+/* ================= 描画 ================= */
+function speak(t){ try{ const u=new SpeechSynthesisUtterance(t); u.lang="en-US"; u.rate=.95; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+function renderStats(){ const {due,done,nw,total}=counts(); $("stats").innerHTML=`復習 <b>${due}</b><span class="dot"></span>新規 <b>${Math.min(nw,newRemaining())}</b><span class="dot"></span>${mode==="ex"?"習得":"学習済み"} <b>${done}</b> / ${total}`; }
+function renderSeg(){ document.querySelectorAll("#seg button").forEach(b=> b.classList.toggle("on", b.dataset.mode===mode)); }
+function renderNotice(){ if(addedCount>0){ $("notice").innerHTML=`<div class="banner">✨ 新しい単語が ${addedCount} 語 追加されました<button id="dismissN">×</button></div>`; $("dismissN").onclick=()=>{ addedCount=0; $("notice").innerHTML=""; }; } else $("notice").innerHTML=""; }
+
+function exListHtml(u){ const wd=WORDS.find(x=>x.word===u.word); if(!wd||!wd.ex) return "";
+  return `<div class="exlist">`+wd.ex.map(e=>`<div class="exrow"><div class="en">${e.en}</div><div class="ja">${e.ja}</div></div>`).join("")+`</div>`; }
+
+function paint(){
+  renderSeg(); renderStats();
+  if(!WORDS.length){ $("controls").innerHTML=""; stage.innerHTML=`<div class="card" style="cursor:default"><div class="done-box"><p>単語を読み込み中…</p></div></div>`; return; }
+  if(!curId){
+    $("controls").innerHTML=""; const {done,total}=counts();
+    stage.innerHTML=`<div class="card" style="cursor:default"><div class="done-box">
+      <h2>今日の学習は完了</h2><p>このモード（${MODES[mode]}）で今 出題すべきカードはありません。<br>${mode==="ex"?"習得":"学習済み"} ${done} / ${total}</p>
+      <button class="primary" id="ahead">前倒しで復習</button><button id="openList2">単語一覧</button></div></div>`;
+    $("ahead").onclick=studyAhead; $("openList2").onclick=openList; return;
+  }
+  const u=unitById(curId); if(!u){ advance(); return; }
+  const st=statusOfId(u.id); const label=st==="new"?"新規":st==="done"?(mode==="ex"?"習得":"学習済み"):"学習中";
+  let front, back;
+  if(mode==="ej"){
+    front=`<div class="word">${u.word}</div>${u.ipa?`<div class="ipa">${u.ipa}</div>`:""}
+      <div style="text-align:center"><span class="speak" id="speakBtn">🔊 発音</span></div>`;
+    back=`<div class="answer" id="answer" style="display:${flipped?"block":"none"}">
+      <div class="word" style="font-size:22px">${u.gloss||""}</div>${exListHtml(u)}
+      ${u.source?`<div class="source">${u.source}${u.added?" ・ "+u.added:""}</div>`:""}</div>`;
+  } else if(mode==="je"){
+    front=`<div class="prompt-jp">${mask(u.gloss||"", u.word)}</div>${u.pos?`<div class="pos-hint">${u.pos}</div>`:""}`;
+    back=`<div class="answer" id="answer" style="display:${flipped?"block":"none"}">
+      <div class="word">${u.word}</div>${u.ipa?`<div class="ipa">${u.ipa}</div>`:""}
+      <div style="text-align:center"><span class="speak" id="speakBtn">🔊 発音</span></div>${exListHtml(u)}</div>`;
+  } else { // ex: 日文→英文
+    front=`<div class="prompt-jp">${u.ja}</div><div class="pos-hint">英訳を思い出す（${u.word}）</div>`;
+    back=`<div class="answer" id="answer" style="display:${flipped?"block":"none"}">
+      <div class="ex-en">${u.en}</div>
+      <div style="text-align:center"><span class="speak" id="speakBtn">🔊 発音</span></div>
+      <div class="source">${u.word}${u.gloss?" — "+u.gloss:""}</div></div>`;
+  }
+  stage.innerHTML=`<div class="card" id="card">
+    <div class="meta-top"><span>${MODES[mode]}</span><span>${label}<button class="cardtrash" id="cardTrash" title="この単語を削除">${TRASH_SVG}</button></span></div>
+    ${front}${back}</div>`;
+  $("controls").innerHTML = flipped
+    ? `<div class="grades">
+        <button style="--g:var(--again)" data-q="0"><span class="lab">もう一度</span><span class="ivl">${preview(u.id,0)}</span></button>
+        <button style="--g:var(--hard)"  data-q="1"><span class="lab">むずい</span><span class="ivl">${preview(u.id,1)}</span></button>
+        <button style="--g:var(--good)"  data-q="2"><span class="lab">できた</span><span class="ivl">${preview(u.id,2)}</span></button>
+        <button style="--g:var(--easy)"  data-q="3"><span class="lab">簡単</span><span class="ivl">${preview(u.id,3)}</span></button>
+      </div>`
+    : `<button class="flip" id="flipBtn">めくる</button>`;
+  $("card").onclick=e=>{ if(e.target.closest("#speakBtn")||e.target.closest("#cardTrash")) return; doFlip(); };
+  const sb=$("speakBtn"); if(sb) sb.onclick=e=>{ e.stopPropagation(); speak(mode==="ex"?u.en:u.word); };
+  $("cardTrash").onclick=e=>{ e.stopPropagation(); deleteWord(u.word); };
+  if(flipped) document.querySelectorAll(".grades button").forEach(b=> b.onclick=()=>grade(u.id,+b.dataset.q));
+  else $("flipBtn").onclick=doFlip;
+}
+function doFlip(){ if(!curId)return; const u=unitById(curId); flipped=!flipped; paint(); if(flipped&&u) speak(mode==="ex"?u.en:u.word); }
+
+/* ================= 削除＋Undo ================= */
+function deleteWord(word){ setTrash(word, true); lastDeleted=word;
+  showSnack(`「${word}」を削除しました`);
+  buildQueue(); }
+function showSnack(text){ $("snackText").textContent=text; $("snackbar").classList.add("show"); clearTimeout(snackTimer); snackTimer=setTimeout(()=>$("snackbar").classList.remove("show"),5000); }
+$("snackUndo").onclick=()=>{ if(lastDeleted){ setTrash(lastDeleted,false); lastDeleted=null; } $("snackbar").classList.remove("show"); buildQueue(); };
+
+/* ================= モード切替 ================= */
+function switchMode(m){ if(m===mode||!MODES[m])return; mode=m; localStorage.setItem(MODEKEY,mode); cur=data[mode]; buildQueue(); }
+document.querySelectorAll("#seg button").forEach(b=> b.onclick=()=>switchMode(b.dataset.mode));
+
+/* ================= 一覧 ================= */
+function fmtDue(s){ if(!s) return "未学習"; if(s.st==="lrn"||s.st==="rel") return "学習中"; const d=s.due-now(); if(d<=0)return "今すぐ"; const days=Math.round(d/DAY); return days<=0?"今日":days+"日後"; }
+function wordStatus(word){ // 現モードでの単語の状態
+  if(mode==="ex"){ const wd=WORDS.find(x=>x.word===word); if(!wd)return {st:"new",label:"未学習"}; const n=(wd.ex||[]).length; let done=0,any=false; for(let i=0;i<n;i++){ const s=cur[word+"#"+i]; if(s){any=true; if(s.st==="rev")done++;} } if(done===n&&n>0)return {st:"done",label:done+"/"+n}; if(any)return {st:"learning",label:done+"/"+n}; return {st:"new",label:"0/"+n}; }
+  const s=cur[word]; if(!s)return {st:"new",label:"未学習"}; return {st:s.st==="rev"?"done":"learning", label:fmtDue(s)};
+}
+function renderList(){
+  $("listMode").textContent="（"+MODES[mode]+"）";
+  const q=$("listSearch").value.trim().toLowerCase(), f=$("listFilter").value;
+  let rows=WORDS.filter(w=>{ if(q&&!((w.word||"").toLowerCase().includes(q)||(w.gloss||"").toLowerCase().includes(q)))return false; return true; });
+  if(f==="trash"){ rows=rows.filter(w=>isTrashed(w.word));
+    $("listBody").innerHTML = rows.length? rows.map(w=>`<div class="row"><div><div class="w">${w.word}</div><div class="m">${w.gloss||""}</div></div>
+      <div class="meta">削除済み<br><button class="rbtn" data-restore="${encodeURIComponent(w.word)}">復元</button></div></div>`).join("")
+      : `<div style="color:var(--faint);text-align:center;padding:30px">ゴミ箱は空です</div>`;
+    document.querySelectorAll("[data-restore]").forEach(b=> b.onclick=()=>{ setTrash(decodeURIComponent(b.dataset.restore),false); renderList(); renderStats(); });
+    return;
+  }
+  rows=rows.filter(w=>!isTrashed(w.word)).filter(w=>{ if(f==="all")return true; return wordStatus(w.word).st===f; });
+  $("listBody").innerHTML = rows.length? rows.map(w=>{ const ws=wordStatus(w.word);
+    const tag=ws.st==="done"?`<span class="tag done">${mode==="ex"?ws.label:"済"}</span>`:ws.st==="learning"?`<span class="tag learning">学習中</span>`:`<span class="tag new">新規</span>`;
+    return `<div class="row"><div><div class="w">${w.word}${tag}</div><div class="m">${w.gloss||""}</div></div>
+      <div class="meta">${mode==="ex"?"":ws.label}<br>
+        <button class="rbtn" data-reset="${encodeURIComponent(w.word)}">リセット</button>
+        <button class="rbtn del" data-del="${encodeURIComponent(w.word)}">削除</button></div></div>`; }).join("")
+    : `<div style="color:var(--faint);text-align:center;padding:30px">該当なし</div>`;
+  document.querySelectorAll("[data-reset]").forEach(b=> b.onclick=()=>{ const w=decodeURIComponent(b.dataset.reset);
+    if(mode==="ex"){ const wd=WORDS.find(x=>x.word===w); (wd.ex||[]).forEach((e,i)=>delete cur[w+"#"+i]); } else delete cur[w];
+    saveSrs(); schedulePush(); renderList(); renderStats(); });
+  document.querySelectorAll("[data-del]").forEach(b=> b.onclick=()=>{ const w=decodeURIComponent(b.dataset.del); setTrash(w,true); lastDeleted=w; showSnack(`「${w}」を削除しました`); renderList(); renderStats(); });
+}
+function openList(){ $("listOverlay").classList.add("show"); renderList(); }
+$("listBtn").onclick=openList;
+$("closeList").onclick=()=>{ $("listOverlay").classList.remove("show"); buildQueue(); };
+$("listOverlay").onclick=e=>{ if(e.target.id==="listOverlay"){ $("listOverlay").classList.remove("show"); buildQueue(); } };
+$("listSearch").oninput=renderList; $("listFilter").onchange=renderList;
+
+/* ================= 同期 ================= */
+function ep(){ if(!cfg.db||!cfg.code)return null; return cfg.db.replace(/\/+$/,"")+"/srs/"+encodeURIComponent(cfg.code)+".json"; }
+function setSync(state,text){ const cls=state==="ok"?"ok":state==="err"?"err":""; $("syncStatus").innerHTML=`<span class="sync-dot ${cls}"></span>${text}`; }
+function toStruct(remote){ const out={ej:{},je:{},ex:{},trash:{}};
+  if(!remote||typeof remote!=="object") return out;
+  if(remote.ex||remote.trash||remote.ej||remote.je){
+    out.ej = remote.ex? normalizeMap(remote.ej||{}) : rekeyWord(remote.ej||{}); // 新形式はそのまま、v3(exなし)は再キー
+    out.je = remote.ex? normalizeMap(remote.je||{}) : rekeyWord(remote.je||{});
+    out.ex = normalizeMap(remote.ex||{});
+    out.trash = (remote.trash&&typeof remote.trash==="object")? remote.trash : {};
+    return out;
+  }
+  out.ej = rekeyWord(remote); return out; // 完全なフラット旧形式
+}
+function mergeRemote(remote){ const r=toStruct(remote); let ch=false;
+  ["ej","je","ex"].forEach(m=>{ Object.keys(r[m]).forEach(k=>{ const rc=r[m][k], lc=data[m][k]; if(!lc||(rc.last||0)>(lc.last||0)){ data[m][k]=rc; ch=true; } }); });
+  Object.keys(r.trash).forEach(w=>{ const rt=r.trash[w], lt=data.trash[w]; if(rt&&typeof rt==="object"&&(!lt||(rt.last||0)>(lt.last||0))){ data.trash[w]=rt; ch=true; } });
+  if(ch){ cur=data[mode]; saveSrs(); } return ch; }
+async function pull(){ const url=ep(); if(!url){setSync("","同期オフ");return false;} try{ const r=await fetch(url,{cache:"no-store"}); if(!r.ok)throw 0; mergeRemote(await r.json()); setSync("ok","同期済み"); return true; }catch(e){ setSync("err","同期エラー"); return false; } }
+async function push(){ const url=ep(); if(!url)return; try{ await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}); setSync("ok","同期済み"); }catch(e){ setSync("err","同期エラー"); } }
+function schedulePush(){ clearTimeout(pushTimer); pushTimer=setTimeout(push,700); }
+async function syncNow(){ if(!ep())return; setSync("","同期中…"); await pull(); await push(); if(!$("listOverlay").classList.contains("show")) buildQueue(); }
+
+/* ================= 設定 ================= */
+function shareLink(){ const b=location.origin+location.pathname; const q=[]; if(cfg.db)q.push("db="+encodeURIComponent(cfg.db)); if(cfg.code)q.push("code="+encodeURIComponent(cfg.code)); return q.length?b+"?"+q.join("&"):b; }
+$("settingsBtn").onclick=()=>{ $("dbInput").value=cfg.db||""; $("codeInput").value=cfg.code||""; $("shareLink").value=shareLink(); $("syncMsg").textContent=""; $("overlay").classList.add("show"); };
+$("closeModal").onclick=()=>$("overlay").classList.remove("show");
+$("overlay").onclick=e=>{ if(e.target.id==="overlay")$("overlay").classList.remove("show"); };
+$("saveSync").onclick=async()=>{ cfg.db=$("dbInput").value.trim(); cfg.code=$("codeInput").value.trim(); saveCfg(); $("shareLink").value=shareLink();
+  const m=$("syncMsg"); if(!cfg.db||!cfg.code){m.className="msg err";m.textContent="URLと同期コードを入力してください。";return;}
+  m.className="msg";m.textContent="同期中…"; await loadWords(); const ok=await pull(); await push(); buildQueue(); m.className=ok?"msg ok":"msg err"; m.textContent=ok?"同期しました。":"接続できませんでした。"; };
+$("pullNow").onclick=async()=>{ const m=$("syncMsg"); m.textContent="取得中…"; const ok=await pull(); buildQueue(); m.className=ok?"msg ok":"msg err"; m.textContent=ok?"最新を取得しました。":"取得に失敗しました。"; };
+$("copyLink").onclick=()=>{ $("shareLink").select(); try{document.execCommand("copy");}catch(e){} navigator.clipboard&&navigator.clipboard.writeText($("shareLink").value); $("copyLink").textContent="✓"; setTimeout(()=>$("copyLink").textContent="コピー",1200); };
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  if($("overlay").classList.contains("show")||$("listOverlay").classList.contains("show"))return;
+  if(e.key.toLowerCase()==="m"){ const order=["ej","je","ex"]; switchMode(order[(order.indexOf(mode)+1)%3]); return; }
+  if(!curId)return;
+  if(!flipped && (e.code==="Space"||e.code==="Enter")){ e.preventDefault(); doFlip(); return; }
+  if(flipped){ if(e.key==="1")grade(curId,0); else if(e.key==="2")grade(curId,1); else if(e.key==="3")grade(curId,2); else if(e.key==="4")grade(curId,3); }
+});
+
+/* ================= 起動 ================= */
+(async function(){
+  paint(); // ローディング表示
+  await loadWords();
+  addedCount=checkAdded();
+  renderNotice(); buildQueue();
+  await syncNow();
+})();
+window.addEventListener("online",syncNow);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) syncNow(); });
+</script>
+</body>
+</html>
