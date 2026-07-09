@@ -210,7 +210,7 @@ if(!data){
   else{ let flat=null; try{ flat=JSON.parse(localStorage.getItem("vocab_srs_v2")||"null")||JSON.parse(localStorage.getItem("vocab_srs_v1")||"null"); }catch(e){}
     data={ej:rekeyWord(flat||{}), je:{}, ex:{}, trash:{}}; }
 }
-["ej","je","ex","trash"].forEach(k=>{ if(!data[k]) data[k]={}; });
+["ej","je","ex","trash","trashS"].forEach(k=>{ if(!data[k]) data[k]={}; });
 let cur = data[mode];
 function saveSrs(){ localStorage.setItem(SKEY, JSON.stringify(data)); }
 function saveCfg(){ localStorage.setItem(CFG, JSON.stringify(cfg)); }
@@ -249,7 +249,9 @@ let addedCount=0;
 
 /* ================= ゴミ箱 ================= */
 function isTrashed(word){ const t=data.trash[word]; return !!(t&&t.del); }
+function isTrashedEx(id){ const t=data.trashS[id]; return !!(t&&t.del); }
 function setTrash(word, del){ data.trash[word]={del:del, last:now()}; saveSrs(); schedulePush(); }
+function setTrashEx(id, del){ data.trashS[id]={del:del, last:now()}; saveSrs(); schedulePush(); }
 function activeWords(){ return WORDS.filter(w=>!isTrashed(w.word)); }
 
 /* ================= ユニット（モード別の出題単位） ================= */
@@ -260,7 +262,7 @@ function unitById(id){
   const wd=WORDS.find(x=>x.word===id); if(!wd)return null; return Object.assign({id}, wd);
 }
 function allUnits(){
-  if(mode==="ex"){ const out=[]; activeWords().forEach(w=>{ (w.ex||[]).forEach((e,i)=>{ out.push(w.word+"#"+i); }); }); return out; }
+  if(mode==="ex"){ const out=[]; WORDS.forEach(w=>{ (w.ex||[]).forEach((e,i)=>{ const id=w.word+"#"+i; if(!isTrashedEx(id)) out.push(id); }); }); return out; }
   return activeWords().map(w=>w.word);
 }
 function wordOfUnit(id){ return mode==="ex"? id.slice(0,id.lastIndexOf("#")) : id; }
@@ -378,14 +380,14 @@ function paint(){
       <div class="word">${u.word}</div>${u.ipa?`<div class="ipa">${u.ipa}</div>`:""}
       <div style="text-align:center"><span class="speak" id="speakBtn">🔊 発音</span></div>${exListHtml(u)}</div>`;
   } else { // ex: 日文→英文
-    front=`<div class="prompt-jp">${u.ja}</div><div class="pos-hint">英訳を思い出す（${u.word}）</div>`;
+    front=`<div class="prompt-jp">${u.ja}</div><div class="pos-hint">英訳を思い出す</div>`;
     back=`<div class="answer" id="answer" style="display:${flipped?"block":"none"}">
       <div class="ex-en">${u.en}</div>
       <div style="text-align:center"><span class="speak" id="speakBtn">🔊 発音</span></div>
       <div class="source">${u.word}${u.gloss?" — "+u.gloss:""}</div></div>`;
   }
   stage.innerHTML=`<div class="card" id="card">
-    <div class="meta-top"><span>${MODES[mode]}</span><span>${label}<button class="cardtrash" id="cardTrash" title="この単語を削除">${TRASH_SVG}</button></span></div>
+    <div class="meta-top"><span>${MODES[mode]}</span><span>${label}<button class="cardtrash" id="cardTrash" title="${mode==="ex"?"この例文を削除":"この単語を削除"}">${TRASH_SVG}</button></span></div>
     ${front}${back}</div>`;
   $("controls").innerHTML = flipped
     ? `<div class="grades">
@@ -397,18 +399,21 @@ function paint(){
     : `<button class="flip" id="flipBtn">めくる</button>`;
   $("card").onclick=e=>{ if(e.target.closest("#speakBtn")||e.target.closest("#cardTrash")) return; doFlip(); };
   const sb=$("speakBtn"); if(sb) sb.onclick=e=>{ e.stopPropagation(); speak(mode==="ex"?u.en:u.word); };
-  $("cardTrash").onclick=e=>{ e.stopPropagation(); deleteWord(u.word); };
+  $("cardTrash").onclick=e=>{ e.stopPropagation(); if(mode==="ex") deleteEx(u.id, u.word); else deleteWord(u.word); };
   if(flipped) document.querySelectorAll(".grades button").forEach(b=> b.onclick=()=>grade(u.id,+b.dataset.q));
   else $("flipBtn").onclick=doFlip;
 }
 function doFlip(){ if(!curId)return; const u=unitById(curId); flipped=!flipped; paint(); if(flipped&&u) speak(mode==="ex"?u.en:u.word); }
 
 /* ================= 削除＋Undo ================= */
-function deleteWord(word){ setTrash(word, true); lastDeleted=word;
+function deleteWord(word){ setTrash(word, true); lastDeleted={type:"word", key:word};
   showSnack(`「${word}」を削除しました`);
   buildQueue(); }
+function deleteEx(id, word){ setTrashEx(id, true); lastDeleted={type:"ex", key:id};
+  showSnack(`「${word}」の例文を削除しました`);
+  buildQueue(); }
 function showSnack(text){ $("snackText").textContent=text; $("snackbar").classList.add("show"); clearTimeout(snackTimer); snackTimer=setTimeout(()=>$("snackbar").classList.remove("show"),5000); }
-$("snackUndo").onclick=()=>{ if(lastDeleted){ setTrash(lastDeleted,false); lastDeleted=null; } $("snackbar").classList.remove("show"); buildQueue(); };
+$("snackUndo").onclick=()=>{ if(lastDeleted){ if(lastDeleted.type==="ex") setTrashEx(lastDeleted.key,false); else setTrash(lastDeleted.key,false); lastDeleted=null; } $("snackbar").classList.remove("show"); buildQueue(); };
 
 /* ================= モード切替 ================= */
 function switchMode(m){ if(m===mode||!MODES[m])return; mode=m; localStorage.setItem(MODEKEY,mode); cur=data[mode]; buildQueue(); }
@@ -424,7 +429,18 @@ function renderList(){
   $("listMode").textContent="（"+MODES[mode]+"）";
   const q=$("listSearch").value.trim().toLowerCase(), f=$("listFilter").value;
   let rows=WORDS.filter(w=>{ if(q&&!((w.word||"").toLowerCase().includes(q)||(w.gloss||"").toLowerCase().includes(q)))return false; return true; });
-  if(f==="trash"){ rows=rows.filter(w=>isTrashed(w.word));
+  if(f==="trash"){
+    if(mode==="ex"){ const items=[];
+      WORDS.forEach(w=>{ (w.ex||[]).forEach((e,i)=>{ const id=w.word+"#"+i; if(!isTrashedEx(id))return;
+        if(q&&!((w.word||"").toLowerCase().includes(q)||(e.ja||"").toLowerCase().includes(q)||(e.en||"").toLowerCase().includes(q)))return;
+        items.push({id, word:w.word, ja:e.ja}); }); });
+      $("listBody").innerHTML = items.length? items.map(it=>`<div class="row"><div><div class="w">${it.word}</div><div class="m">${it.ja||""}</div></div>
+        <div class="meta">削除済み<br><button class="rbtn" data-restore-ex="${encodeURIComponent(it.id)}">復元</button></div></div>`).join("")
+        : `<div style="color:var(--faint);text-align:center;padding:30px">ゴミ箱は空です</div>`;
+      document.querySelectorAll("[data-restore-ex]").forEach(b=> b.onclick=()=>{ setTrashEx(decodeURIComponent(b.dataset.restoreEx),false); renderList(); renderStats(); });
+      return;
+    }
+    rows=rows.filter(w=>isTrashed(w.word));
     $("listBody").innerHTML = rows.length? rows.map(w=>`<div class="row"><div><div class="w">${w.word}</div><div class="m">${w.gloss||""}</div></div>
       <div class="meta">削除済み<br><button class="rbtn" data-restore="${encodeURIComponent(w.word)}">復元</button></div></div>`).join("")
       : `<div style="color:var(--faint);text-align:center;padding:30px">ゴミ箱は空です</div>`;
@@ -442,7 +458,7 @@ function renderList(){
   document.querySelectorAll("[data-reset]").forEach(b=> b.onclick=()=>{ const w=decodeURIComponent(b.dataset.reset);
     if(mode==="ex"){ const wd=WORDS.find(x=>x.word===w); (wd.ex||[]).forEach((e,i)=>delete cur[w+"#"+i]); } else delete cur[w];
     saveSrs(); schedulePush(); renderList(); renderStats(); });
-  document.querySelectorAll("[data-del]").forEach(b=> b.onclick=()=>{ const w=decodeURIComponent(b.dataset.del); setTrash(w,true); lastDeleted=w; showSnack(`「${w}」を削除しました`); renderList(); renderStats(); });
+  document.querySelectorAll("[data-del]").forEach(b=> b.onclick=()=>{ const w=decodeURIComponent(b.dataset.del); setTrash(w,true); lastDeleted={type:"word", key:w}; showSnack(`「${w}」を削除しました`); renderList(); renderStats(); });
 }
 function openList(){ $("listOverlay").classList.add("show"); renderList(); }
 $("listBtn").onclick=openList;
@@ -453,13 +469,14 @@ $("listSearch").oninput=renderList; $("listFilter").onchange=renderList;
 /* ================= 同期 ================= */
 function ep(){ if(!cfg.db||!cfg.code)return null; return cfg.db.replace(/\/+$/,"")+"/srs/"+encodeURIComponent(cfg.code)+".json"; }
 function setSync(state,text){ const cls=state==="ok"?"ok":state==="err"?"err":""; $("syncStatus").innerHTML=`<span class="sync-dot ${cls}"></span>${text}`; }
-function toStruct(remote){ const out={ej:{},je:{},ex:{},trash:{}};
+function toStruct(remote){ const out={ej:{},je:{},ex:{},trash:{},trashS:{}};
   if(!remote||typeof remote!=="object") return out;
   if(remote.ex||remote.trash||remote.ej||remote.je){
     out.ej = remote.ex? normalizeMap(remote.ej||{}) : rekeyWord(remote.ej||{}); // 新形式はそのまま、v3(exなし)は再キー
     out.je = remote.ex? normalizeMap(remote.je||{}) : rekeyWord(remote.je||{});
     out.ex = normalizeMap(remote.ex||{});
     out.trash = (remote.trash&&typeof remote.trash==="object")? remote.trash : {};
+    out.trashS = (remote.trashS&&typeof remote.trashS==="object")? remote.trashS : {};
     return out;
   }
   out.ej = rekeyWord(remote); return out; // 完全なフラット旧形式
@@ -467,6 +484,7 @@ function toStruct(remote){ const out={ej:{},je:{},ex:{},trash:{}};
 function mergeRemote(remote){ const r=toStruct(remote); let ch=false;
   ["ej","je","ex"].forEach(m=>{ Object.keys(r[m]).forEach(k=>{ const rc=r[m][k], lc=data[m][k]; if(!lc||(rc.last||0)>(lc.last||0)){ data[m][k]=rc; ch=true; } }); });
   Object.keys(r.trash).forEach(w=>{ const rt=r.trash[w], lt=data.trash[w]; if(rt&&typeof rt==="object"&&(!lt||(rt.last||0)>(lt.last||0))){ data.trash[w]=rt; ch=true; } });
+  Object.keys(r.trashS).forEach(id=>{ const rt=r.trashS[id], lt=data.trashS[id]; if(rt&&typeof rt==="object"&&(!lt||(rt.last||0)>(lt.last||0))){ data.trashS[id]=rt; ch=true; } });
   if(ch){ cur=data[mode]; saveSrs(); } return ch; }
 async function pull(){ const url=ep(); if(!url){setSync("","同期オフ");return false;} try{ const r=await fetch(url,{cache:"no-store"}); if(!r.ok)throw 0; mergeRemote(await r.json()); setSync("ok","同期済み"); return true; }catch(e){ setSync("err","同期エラー"); return false; } }
 async function push(){ const url=ep(); if(!url)return; try{ await fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}); setSync("ok","同期済み"); }catch(e){ setSync("err","同期エラー"); } }
